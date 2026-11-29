@@ -42,18 +42,21 @@ The user interface always stays in the reality session. Each delegated tool call
 ## Install
 
 ```powershell
+dsh plugin --profile <your profile> add dsh-plugin-future-session
+```
+
+GitHub install: `dsh plugin --profile <your profile> add github:Pasumao/dsh-plugin-future-session`
+
+Source install (local development / debugging):
+
+```bash
 git clone https://github.com/Pasumao/dsh-plugin-future-session.git
-node <dsh>/lib/bin.js plugin --profile <profile> add <clone-dir>\dsh-plugin-future-session
+dsh plugin --profile <your profile> add ./dsh-plugin-future-session
 ```
 
-Or install from npm and mount it:
+Restart dsh after installing (DSH Desktop users: restart the app; the startup log must not contain `skipping profile bundle "dsh-plugin-future-session"`).
 
-```powershell
-npm install dsh-plugin-future-session
-node <dsh>/lib/bin.js plugin --profile <profile> add <profile>\node_modules\dsh-plugin-future-session
-```
-
-Restart the Desktop client afterwards (the startup log must not contain `skipping profile bundle "dsh-plugin-future-session"`).
+> Compatibility: live-tested on DSH `0.2.1-rc.3` (full-chain sandbox verification in 0.5.2 / 0.5.3); `0.2.2-rc.5` verified symbol-by-symbol against host APIs, with the `agent.cancel` cancellation contract fixed in 0.5.4.
 
 ## Usage
 
@@ -90,14 +93,15 @@ npm run selfcheck
 
 ## Related plugins
 
-| Plugin | Links |
-|---|---|
-| dsh-notify | [GitHub repo](https://github.com/Pasumao/dsh-plugin-notify) · [npm](https://www.npmjs.com/package/dsh-notify) |
-| dsh-plugin-image-tools | [GitHub repo](https://github.com/Pasumao/dsh-plugin-image-tools) · [npm](https://www.npmjs.com/package/dsh-plugin-image-tools) |
-| dsh-plugin-table-zoom | [GitHub repo](https://github.com/Pasumao/dsh-plugin-table-zoom) · [npm](https://www.npmjs.com/package/dsh-plugin-table-zoom) |
-| dsh-plugin-windows-guard | [GitHub repo](https://github.com/Pasumao/dsh-plugin-windows-guard) · [npm](https://www.npmjs.com/package/dsh-plugin-windows-guard) |
-| dsh-plugin-context-trim | [GitHub repo](https://github.com/Pasumao/dsh-plugin-context-trim) · [npm](https://www.npmjs.com/package/dsh-plugin-context-trim) |
-| dsh-plugin-dev-kb | [GitHub repo](https://github.com/Pasumao/dsh-plugin-dev-kb) · [npm](https://www.npmjs.com/package/dsh-plugin-dev-kb) |
+| Plugin | Description | Links |
+|---|---|---|
+| dsh-notify | Native Windows toast notifications when the agent stops + Windows-focused system prompt section | [GitHub repo](https://github.com/Pasumao/dsh-plugin-notify) · [npm](https://www.npmjs.com/package/dsh-notify) |
+| dsh-plugin-image-tools | Image toolkit: ask_user_choice image cards, inline show_images, save_received_images | [GitHub repo](https://github.com/Pasumao/dsh-plugin-image-tools) · [npm](https://www.npmjs.com/package/dsh-plugin-image-tools) |
+| dsh-plugin-table-zoom | Floating window for oversized markdown tables (zoom / pan / copy as Markdown) | [GitHub repo](https://github.com/Pasumao/dsh-plugin-table-zoom) · [npm](https://www.npmjs.com/package/dsh-plugin-table-zoom) |
+| dsh-plugin-windows-guard | Windows pitfall guard: encoding/path/process skills, mojibake detection, dangerous-command interception | [GitHub repo](https://github.com/Pasumao/dsh-plugin-windows-guard) · [npm](https://www.npmjs.com/package/dsh-plugin-windows-guard) |
+| dsh-plugin-context-trim | Per-session gates to disable/restore plugin-contributed skills, tools and prompt sections | [GitHub repo](https://github.com/Pasumao/dsh-plugin-context-trim) · [npm](https://www.npmjs.com/package/dsh-plugin-context-trim) |
+| dsh-plugin-dev-kb | Plugin development knowledge base: official docs mirror, search/read tools, sandbox/upgrade/starter skills | [GitHub repo](https://github.com/Pasumao/dsh-plugin-dev-kb) · [npm](https://www.npmjs.com/package/dsh-plugin-dev-kb) |
+| dsh-plugin-agentos | Agent OS scheduling gateway: concurrency/queues/retries, mixed channel, task manager | [GitHub repo](https://github.com/Pasumao/dsh-plugin-agentos) · [npm](https://www.npmjs.com/package/dsh-plugin-agentos) |
 
 ## License
 

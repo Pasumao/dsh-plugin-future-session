@@ -54,7 +54,7 @@ async function test1() {
     assert.equal(pkg.name, PLUGIN_NAME, 'package.json name 与 lib 导出名一致')
     assert.equal(pkg.main, './lib/index.js', 'main 指向 lib/index.js')
     assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml', '声明 bundle patch')
-    assert.equal(pkg.peerDependencies?.['@deepseek-ai/cordis'], '^4.0.1', 'peer 依赖 cordis')
+    assert.equal(pkg.peerDependencies?.['@deepseek-ai/cordis'], undefined, '不声明 cordis peer（源码零 import，0.5.4 移除：全新 profile 安装不再打印 peer 警告）')
     const patch = await readFile(join(ROOT, 'cordis.patch.yml'), 'utf8')
     assert.ok(patch.includes(`id: ${PLUGIN_NAME}`) && patch.includes(`name: ${PLUGIN_NAME}`), 'cordis.patch.yml id/name = 包名')
     assert.equal(pkg.exports?.['./client'], './lib/client.js', '声明 ./client 导出')
@@ -256,7 +256,7 @@ async function test3b() {
     assert.equal(typeof request.setup, 'function', 'setup 必须传入（preset join / 委派声明 / 策略继承 三件套，漏掉 = 子会话空工具注册表）')
     // setup 可安全执行（各服务缺失时静默降级，不抛错）
     request.setup({ get: () => undefined }, { session: { append: () => {} } })
-    assert.equal(request.parentAgent, parentAgent, 'parentAgent 传入（归属/深度）')
+    assert.equal(request.parentAgent, undefined, '不传 parentAgent（rc.5 CreateAgentOptions 已无此字段，核心不消费；世系由 meta.parentSession 承载）')
     assert.equal(request.seed.length, 2, 'seed = 平衡已完成轮次前缀（到 turn/end 含）')
     assert.equal(request.inheritedEventCount, 2, 'inheritedEventCount 是顶层字段且等于 seed 长度')
     assert.equal(Object.hasOwn(request, 'inheritedEventCount'), true, 'inheritedEventCount 不放进 meta')

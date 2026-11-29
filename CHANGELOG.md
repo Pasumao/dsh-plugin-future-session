@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.4 (2026-11-28)
+
+**dsh 0.2.2-rc.5 适配批：宿主 API 逐符号核对 + 现代化清理**。对本插件用到的全部宿主符号在 rc.5 真实包树逐一核对：`agents.create`/`CreateAgentOptions`、`Agent.cancel/followup/whenIdle`、`tools.schemas(scope)/restrict/guard`、`commands.register`、`systemPrompt.section`、`webServer.register/port`、`sessionQuery`、session 事件类型（`subagent/catalog`/`sandbox/mode`/`approval/policy`/`permission/preset`/`session/end-seed`）与客户端三个接缝（`conversation.input.left`/`tool.call.toolview`/`__ModuleLoader__`）——全部在位，仅两处真实破坏点 + 若干签名漂移。
+
+- 🟠 **未来会话取消契约修复**：`agent.cancel('aborted')` 在 rc.5 上会炸——`AgentCancelCause` 已是封闭对象联合（`{ kind: 'user' | 'parent' | 'hook' | 'disposed' }`），字符串 cause 落进 `dsh-agent-loop` 的 `abortedCancelCause()` `assertNever` 分支抛 `unreachable variant: "aborted"`，未来会话被取消（用户停止现实会话）时 turn-end 路径变成内部错误。现按语义改传 `{ kind: 'parent' }`（父代取消子会话）。
+- 🟡 **fork 请求去掉死字段 `parentAgent`**：rc.5 的 `CreateAgentOptions` 已无该字段（`sessionId` 必填、meta 承载 `cwd/parentSession/isSeeded/origin/delegationDepth/agentPreset`），dsh-agent / dsh-agent-loop 运行时均不消费它（grep 零命中）；fork 世系本就由 `meta.parentSession` + `seed` + `inheritedEventCount` 承载。留着只会误导（旧注释声称它管「归属/深度」）。
+- 🟡 **移除 peerDependencies `@deepseek-ai/cordis`**：源码零 import cordis（纯 node 内置模块），插件兼容闸门也不看 cordis peer；留着只会让全新 profile 安装时打印 peer 警告。selfcheck 断言同步改为「不得声明」。
+- 🟡 **对齐 rc.5 签名的小清理**（零行为差异）：`/future` 命令的 `input` 去掉 rc.5 `CommandInputDescriptor`（`{ hint, attachments? }`）不存在的 `kind: 'text'` 字段；future_peek 兜底 `sessionQuery.listEvents` 去掉 rc.5 单参签名不支持的第二个 `{ signal }` 实参（运行时本就忽略）。
+- 🟡 **README 校正**：安装段改用 `dsh plugin --profile <你的 profile> add …` 与「重启 dsh（Desktop 重启应用）」措辞（旧 `node <dsh>/lib/bin.js` launcher 写法已过时）；「契约坑」补 0.4.4 自铸 `session-<UUID>` 的最终结论（旧文停留在 0.4.0「交给核心原子铸造」，与 0.4.4 起的实际行为相反）；「设计边界」的 promote 条目从 0.4.x 封存语义改为 0.5.0 并入语义（消除与同文「已知限制」的自相矛盾）；「相关插件」表补一句话说明列；客户端注释一处繁体字（後→后）。
+
 ## 0.5.3 (2026-11-01)
 
 **第二轮全量核验（对 0.5.2 的「未来会话概述」数据面做对抗性验证：独立沙箱 + headless/web 双宿主 + GUI 浏览器自动化 + 26 项边界探针）抓出的 2 个实锤缺陷修复 + 1 项可观测性增强**。缺陷编号 H/I/J/K 沿用核验报告（本地沙箱工作区 `.verify-fs/notes/核验报告-0.5.2-概述全量.md`）。

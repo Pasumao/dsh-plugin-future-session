@@ -14,7 +14,7 @@
 
 1. 开关开启（滑动开关或 `/future on`）把当前会话标记为**现实会话**：它可见的每一个工具都会被安装成**同名同描述同参数的影子工具**（作用域遮蔽，wire 层无法区分）。
 2. 模型照常发出工具调用 → 影子工具不执行任何实际工作，而是由插件自研的 `FutureSessionRuntime` 直接经核心 Agent 工厂（`ctx.agents.create`，回退 `ctx.agentLoop.createAgent`）在**暗处 fork 一个镜像会话**——它不属于 dsh 原生任何 subagent 格式（不走 `ctx.subagents`、无 subagentCatalog/descriptor），seed 为现实会话的平衡已完成轮次前缀——随后 `whenIdle` 等待：现实会话就地停摆（天然串行，无并发问题）。
-   > ⚠ **契约坑（0.4.0 修复）**：`CreateAgentOptions` 的会话身份字段名是 **`sessionId`**，不是 `id`。传 `id` 会被静默忽略，id 由 SessionStore 自增铸成 `session-<n>`，于是抛 `session "session-N" already exists`（并伴随 `agent id "undefined" does not match session id`）。正确做法是**不传 id**，交给核心原子铸造。
+   > ⚠ **契约坑（0.4.0 / 0.4.4 修复）**：`CreateAgentOptions` 的会话身份字段名是 **`sessionId`**，不是 `id`。传 `id` 会被静默忽略，id 由 SessionStore 自增铸成 `session-<n>`，于是抛 `session "session-N" already exists`（并伴随 `agent id "undefined" does not match session id`）。正确做法是**插件自铸 `session-<UUID>`**（0.4.4 起——核心自增铸造不感知 UUID 命名的既有会话，失败的 fork 还会毒化自增计数器），绝不传 `id`。
 3. 未来会话继承现实会话全部已完成上下文（缓存命中），自由使用真工具完成整段工作。
 4. **由未来会话自主决定**怎么收口：
    - 中间过程没用（一堆文件目录、噪音输出）→ 调用 `future_return(summary)`：结论成为现实会话那次工具调用的返回值（带 `[future-session]` 标记），未来会话封存；
@@ -47,18 +47,21 @@
 ## 安装
 
 ```powershell
+dsh plugin --profile <你的 profile> add dsh-plugin-future-session
+```
+
+GitHub 安装：`dsh plugin --profile <你的 profile> add github:Pasumao/dsh-plugin-future-session`
+
+源码安装（本地开发 / 调试）：
+
+```bash
 git clone https://github.com/Pasumao/dsh-plugin-future-session.git
-node <dsh>/lib/bin.js plugin --profile <profile> add <克隆目录>\dsh-plugin-future-session
+dsh plugin --profile <你的 profile> add ./dsh-plugin-future-session
 ```
 
-或从 npm 安装后挂载：
+装完重启 dsh 即生效（DSH Desktop 用户重启应用即可；启动日志中不应出现 `skipping profile bundle "dsh-plugin-future-session"`）。
 
-```powershell
-npm install dsh-plugin-future-session
-node <dsh>/lib/bin.js plugin --profile <profile> add <profile>\node_modules\dsh-plugin-future-session
-```
-
-重启 Desktop 客户端后生效（启动日志中不应出现 `skipping profile bundle "dsh-plugin-future-session"`）。
+> 兼容性：实测于 DSH `0.2.1-rc.3`（0.5.2 / 0.5.3 独立沙箱全链路验证）；`0.2.2-rc.5` 经宿主 API 逐符号核对，修复 `agent.cancel` 取消契约（0.5.4）。
 
 ## 使用
 
@@ -83,7 +86,7 @@ node <dsh>/lib/bin.js plugin --profile <profile> add <profile>\node_modules\dsh-
 
 - **同形原则**：影子工具与真工具、共享协议段在现实/未来两边一字不差；身份只由返回内容判定。这是缓存命中的前提，改动时严禁按会话分叉提示词。
 - **串行停摆**：现实会话在一次委派中整体等待，不产生并发 fork。
-- **转正不硬删**：`future_promote` 只封存并登记原现实会话，不做不可逆删除。
+- **并入不封存**：`future_promote` 语义为「并入」（0.5.0 起）——未来会话的完整过程直接并入现实会话上下文，现实会话不封存、原地继续推进，无不可逆删除。
 - 持久化：`$DSH_HOME/dsh-plugin-future-session.json`（UTF-8 无 BOM，原子写），四张表——会话模式、未来会话登记、`callId → 未来会话` 映射、会话可见工具目录。
 - **策略继承**：fork 出的未来会话会把 approval 策略钉死为 `never`（delegation 语义）——现实会话在「ask」审批模式下开启本插件后，未来会话内的工具调用**不会再弹审批**，由核心策略层与沙箱约束兜底。
 
@@ -107,14 +110,15 @@ npm run selfcheck
 
 ## 相关插件
 
-| 插件 | 链接 |
-|---|---|
-| dsh-notify | [GitHub repo](https://github.com/Pasumao/dsh-plugin-notify) · [npm](https://www.npmjs.com/package/dsh-notify) |
-| dsh-plugin-image-tools | [GitHub repo](https://github.com/Pasumao/dsh-plugin-image-tools) · [npm](https://www.npmjs.com/package/dsh-plugin-image-tools) |
-| dsh-plugin-table-zoom | [GitHub repo](https://github.com/Pasumao/dsh-plugin-table-zoom) · [npm](https://www.npmjs.com/package/dsh-plugin-table-zoom) |
-| dsh-plugin-windows-guard | [GitHub repo](https://github.com/Pasumao/dsh-plugin-windows-guard) · [npm](https://www.npmjs.com/package/dsh-plugin-windows-guard) |
-| dsh-plugin-context-trim | [GitHub repo](https://github.com/Pasumao/dsh-plugin-context-trim) · [npm](https://www.npmjs.com/package/dsh-plugin-context-trim) |
-| dsh-plugin-dev-kb | [GitHub repo](https://github.com/Pasumao/dsh-plugin-dev-kb) · [npm](https://www.npmjs.com/package/dsh-plugin-dev-kb) |
+| 插件 | 说明 | 链接 |
+|---|---|---|
+| dsh-notify | Windows 原生 toast 通知：agent 停止运行（完成/中止/出错/等待选择）时弹窗提醒 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-notify) · [npm](https://www.npmjs.com/package/dsh-notify) |
+| dsh-plugin-image-tools | 图片工具三件套：ask_user_choice 图片选择卡 + show_images 回复内嵌 + save_received_images 收图 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-image-tools) · [npm](https://www.npmjs.com/package/dsh-plugin-image-tools) |
+| dsh-plugin-table-zoom | 聊天表格浮窗：太长/太宽的 markdown 表格一键弹出可缩放、平移、复制的浮窗 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-table-zoom) · [npm](https://www.npmjs.com/package/dsh-plugin-table-zoom) |
+| dsh-plugin-windows-guard | Windows 环境防坑：编码/路径/进程防坑 skill + 乱码检测 + 危险命令拦截 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-windows-guard) · [npm](https://www.npmjs.com/package/dsh-plugin-windows-guard) |
+| dsh-plugin-context-trim | 会话注入门控：按会话取消/恢复插件贡献的 skill、tool、系统提示词段落 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-context-trim) · [npm](https://www.npmjs.com/package/dsh-plugin-context-trim) |
+| dsh-plugin-dev-kb | 插件开发知识库：官方文档站完整镜像 + 全量检索/阅读工具 + 沙箱/升级/脚手架技能 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-dev-kb) · [npm](https://www.npmjs.com/package/dsh-plugin-dev-kb) |
+| dsh-plugin-agentos | Agent OS 调度网关：并发/队列/重试调度 + 混合通道 + 任务管理器 | [GitHub repo](https://github.com/Pasumao/dsh-plugin-agentos) · [npm](https://www.npmjs.com/package/dsh-plugin-agentos) |
 
 ## License
 
